@@ -1,3 +1,3 @@
 Welcome to the CoSA wiki!
 
-[[Home]]
+* [[Variant calling using PacBio HiFi/CCS data]]
