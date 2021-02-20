@@ -20,7 +20,7 @@ These PacBio tools can be obtained either through [SMRTLink](https://www.pacb.co
 
 ## Other Prerequisites 
 
-* CoSA - this repository. Follow the [install](https://github.com/pacificbiosciences/CoSA/#install) directions.
+* CoSA - this repository. Follow the [install](https://github.com/PacificBiosciences/CoSA/#install) directions.
 * [samtools](http://www.htslib.org/)
 * [bamtools](https://github.com/pezmaster31/bamtools)
 * optional - [bcftools](http://samtools.github.io/bcftools/bcftools.html), if using *bcftools* for variant calling.
@@ -35,6 +35,7 @@ These PacBio tools can be obtained either through [SMRTLink](https://www.pacb.co
 (3) <a href="#trim">Trim amplicon primers</a><br/>
 (4) <a href="#map">Variant calling using (a)bcftools, (b)DeepVariant, (c)pbaa</a><br/>
 (5) <a href="#consensus">Generating consensus sequence using VCFCons</a><br/>
+(6) <a href="#lineage">Assign lineages using Pangolin or Nextclade</a><br>
 
 Misc useful tools:
 * <a href="#down">Downsampling reads per amplicon</a>
@@ -42,7 +43,7 @@ Misc useful tools:
 ***
 
 
-![](https://github.com/pacificbiosciences/images_public/blob/master/CoSA_figures/CoSA_workflow_boinfx.png)
+![](https://github.com/Magdoll/images_public/blob/master/CoSA_figures/CoSA_workflow_boinfx.png)
 
 
 ***
@@ -64,7 +65,7 @@ ccs movie.subreads.bam ccs.bam
 
 Depending on how the samples were multiplexed, use [lima](https://github.com/PacificBiosciences/barcoding) to demultiplex accordingly. Starting in <a href="#trim">step (3)</a>, you should be working on single patient samples as input.
 
-If you are using the M13 barcodes, for example, the [fasta sequences](https://github.com/pacificbiosciences/CoSA/blob/master/data/Sequel_96_M13_Asymmetric.fasta) may look like this:
+If you are using the M13 barcodes, for example, the [fasta sequences](https://github.com/PacificBiosciences/CoSA/blob/master/data/Sequel_96_M13_Asymmetric.fasta) may look like this:
 
 ```
 >bc1001_M13F
@@ -104,7 +105,7 @@ bc1003_M13F--bc1068_M13R patient2
 bc1004_M13F--bc1069_M13R patient2
 ```
 
-Then run the script [combine_demux_by_patient.py](https://github.com/pacificbiosciences/CoSA/blob/master/cosa/utils/combine_demux_by_patient.py) from CoSA:
+Then run the script [combine_demux_by_patient.py](https://github.com/PacificBiosciences/CoSA/blob/master/cosa/utils/combine_demux_by_patient.py) from CoSA:
 
 ```
 combine_demux_by_patient.py \
@@ -135,7 +136,7 @@ After this step, everything should be analyzed on a per-patient sample basis.
 
 Trimming away amplicon primers help with reducing false positive variant calls. 
 
-Run lima to identify and trim the amplicon primers. If you had a multiplexed patient sample, this would be your second time running lima - but you are now running lima on a per-patient-sample basis, where reads have been stripped of barcodes including the M13 universal sequence. The [Freed primers](https://github.com/pacificbiosciences/CoSA/blob/master/data/sarscov2_primers.fasta) are provided as an amplicon primer fasta example.
+Run lima to identify and trim the amplicon primers. If you had a multiplexed patient sample, this would be your second time running lima - but you are now running lima on a per-patient-sample basis, where reads have been stripped of barcodes including the M13 universal sequence. The [Freed primers](https://github.com/PacificBiosciences/CoSA/blob/master/data/sarscov2_primers.fasta) are provided as an amplicon primer fasta example.
 
 
 ```
@@ -195,7 +196,7 @@ bcftools mpileup -f NC_045512.fa sample.aligned.bam | bcftools call -mv -Ov -o s
 
 *NOTE:* bcftools can produce low-quality/frequency variant calls. Use <a href="#consensus>VCFCons</a> in the next section to filter.
 
-An example bash script for running bcftools combined with VCFCons.py is [run_VCFCons_bcftools.sh](https://github.com/pacificbiosciences/CoSA/blob/master/vcf/run_VCFCons_bcftools.sh)
+An example bash script for running bcftools combined with VCFCons.py is [run_VCFCons_bcftools.sh](https://github.com/PacificBiosciences/CoSA/blob/master/vcf/run_VCFCons_bcftools.sh)
 
 
 #### 4(b). variant calling using DeepVariant
@@ -224,14 +225,14 @@ set +x
 ```
 
 
-An example bash script for running VCFCons.py after running DeepVariant is [run_VCFCons_deepvariant.sh](https://github.com/pacificbiosciences/CoSA/blob/master/vcf/run_VCFCons_deepvariant.sh)
+An example bash script for running VCFCons.py after running DeepVariant is [run_VCFCons_deepvariant.sh](https://github.com/PacificBiosciences/CoSA/blob/master/vcf/run_VCFCons_deepvariant.sh)
 
 
 #### 4(c). variant calling using pbaa
 
 [pbaa](https://github.com/PacificBiosciences/pbAA) accepts an input fastq and a guide reference, and outputs a cluster sequence. We need additional scripts to convert the cluster sequence to VCF format so we can run VCFCons.py.
 
-The guide reference for pbaa must be a non-overlapping portions of the ref genome where each amplicon is designed based upon. Since amplicons do overlap, you can pick a middle point between the amplicon intersection to define guides. It's ok if guides don't cover the whole amplicon - they are *guides* to place the input sequences. See the [Freed primer set-based pbaa guide reference](https://github.com/pacificbiosciences/CoSA/blob/master/data/sarscov2_guide_for_pbaa.fasta) as an example.
+The guide reference for pbaa must be a non-overlapping portions of the ref genome where each amplicon is designed based upon. Since amplicons do overlap, you can pick a middle point between the amplicon intersection to define guides. It's ok if guides don't cover the whole amplicon - they are *guides* to place the input sequences. See the [Freed primer set-based pbaa guide reference](https://github.com/PacificBiosciences/CoSA/blob/master/data/sarscov2_guide_for_pbaa.fasta) as an example.
 
 Make sure your guide has a fasta index by running the following command once:
 ```
@@ -263,13 +264,13 @@ pbaa2vcf.py --passOnly -s barcode \
 
 After you obtain the output VCF `sample_pbaa.vcf` you can run it through VCFCons.py.
 
-An example bash script for running pbaa is [run_pbaa.sh](https://github.com/pacificbiosciences/CoSA/blob/master/vcf/run_pbaa.sh). After running this, you can follow up with VCFCons.py as shown in [run_VCFCons_pbaa.sh](https://github.com/pacificbiosciences/CoSA/blob/master/vcf/run_VCFCons_pbaa.sh)
+An example bash script for running pbaa is [run_pbaa.sh](https://github.com/PacificBiosciences/CoSA/blob/master/vcf/run_pbaa.sh). After running this, you can follow up with VCFCons.py as shown in [run_VCFCons_pbaa.sh](https://github.com/PacificBiosciences/CoSA/blob/master/vcf/run_VCFCons_pbaa.sh)
 
 <a name="consensus"/>
 
 ### 5. Generating consensus sequence using VCFCons
 
-[VCFCons.py](https://github.com/pacificbiosciences/CoSA/blob/master/vcf/VCFCons.py) accepts an input VCF and outputs a consensus sequence. See [this figure](https://www.dropbox.com/s/zp6rld8mhtsm3ow/figures%20for%20VCFCons.png?dl=0) for a visual understanding of VCFCons.
+[VCFCons.py](https://github.com/PacificBiosciences/CoSA/blob/master/vcf/VCFCons.py) accepts an input VCF and outputs a consensus sequence. See [this figure](https://www.dropbox.com/s/zp6rld8mhtsm3ow/figures%20for%20VCFCons.png?dl=0) for a visual understanding of VCFCons.
 
 ```
 usage: VCFCons.py [-h] [--input_depth INPUT_DEPTH] [--input_vcf INPUT_VCF]
@@ -323,6 +324,26 @@ sample.vcfcons.fasta          # a single consensus sequence, useful for data sub
 sample.vcfcons.frag.fasta     # consensus sequence broken up by 'N' regions, useful for mapping
 ```
 
+<a name="lineage"/>
+
+### Assign lineages using Pangolin or Nextclade
+
+You can use [nextclade](https://github.com/nextstrain/nextclade) and [pangolin](https://github.com/cov-lineages/pangolin) to assign lineages to the SARS-CoV2 genomic sequences.
+ 
+They can be downloaded and installed in their own conda enviroment
+ 
+```
+# for nextclade
+%conda activate nextclade
+%nextclade -i inp.fasta -t output.tsv
+ 
+# for pangolin
+%conda activate pangolin
+%pangolin --outfil output_resport.csv  inp.fasta
+``` 
+ 
+It is important to regularly update both nextclade and pangolin since algorithm as well as the strain information are routinely updated.
+
 
 
 ## Other misc useful scripts
@@ -333,7 +354,7 @@ sample.vcfcons.frag.fasta     # consensus sequence broken up by 'N' regions, use
 
 This is optional and only useful, for, say, if certain amplicons have >10000-fold coverage.
 
-Informative output files from lima include `output.lima.summary` and `output.lima.counts`. It is the `output.lima.counts` file that the CoSA script [subsample_amplicons.py](https://github.com/pacificbiosciences/CoSA/blob/master/cosa/pacbio/subsample_amplicons.py) uses to downsample certain amplicons.
+Informative output files from lima include `output.lima.summary` and `output.lima.counts`. It is the `output.lima.counts` file that the CoSA script [subsample_amplicons.py](https://github.com/PacificBiosciences/CoSA/blob/master/cosa/pacbio/subsample_amplicons.py) uses to downsample certain amplicons.
 
 ```
 subsample_amplicons.py \
@@ -342,7 +363,7 @@ subsample_amplicons.py \
    --subsample_size 1000 > cmd
 ```
 
-If you had run lima with `--different` and want to indicate which primer pairs are valid, use the `--valid_pairs_file` option and provide a tab-delimited like this [valid_pairs.txt file](https://github.com/pacificbiosciences/CoSA/blob/master/data/artic.example_valid_pairs.txt).
+If you had run lima with `--different` and want to indicate which primer pairs are valid, use the `--valid_pairs_file` option and provide a tab-delimited like this [valid_pairs.txt file](https://github.com/PacificBiosciences/CoSA/blob/master/data/artic.example_valid_pairs.txt).
 
 
 This will generate a `cmd` file that has the commands for subsampling each amplicon bam file. For example:
@@ -372,4 +393,4 @@ generate_cov_bed_from_lima_counts.py \
      --bedpe > output.lima.counts.bedgraph
 ```
 
-To generate a BEDGRAPH file that you can load into IGV to show the per-amplicon coverage. See [here for an example for amplicon BEDPE](https://github.com/pacificbiosciences/CoSA/blob/master/data/artic.example_amplicon.bedpe)
+To generate a BEDGRAPH file that you can load into IGV to show the per-amplicon coverage. See [here for an example for amplicon BEDPE](https://github.com/PacificBiosciences/CoSA/blob/master/data/artic.example_amplicon.bedpe)
