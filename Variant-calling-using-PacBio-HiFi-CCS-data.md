@@ -1,4 +1,4 @@
-**Last Updated**: 02/25/2020
+**Last Updated**: 03/10/2020
 
 
 ## Python Requirements
@@ -35,7 +35,8 @@ These PacBio tools can be obtained either through [SMRTLink](https://www.pacb.co
 (3) <a href="#trim">Trim amplicon primers</a><br/>
 (4) <a href="#map">Variant calling using (a)bcftools, (b)DeepVariant, (c)pbaa</a><br/>
 (5) <a href="#consensus">Generating consensus sequence using VCFCons</a><br/>
-(6) <a href="#lineage">Assign lineages using Pangolin or Nextclade</a><br>
+(6) <a href="#diff">Expected differences if using SMRTLink vs pbbioconda, and other tool versions</a><br/>
+(7) <a href="#lineage">Assign lineages using Pangolin or Nextclade</a><br>
 
 Misc useful tools:
 * <a href="#down">Downsampling reads per amplicon</a>
@@ -126,7 +127,7 @@ patient2
 └── demux.bam (or demux.fofn)
 ```
 
-*If using SMRTLink:*  Run "Demultiplex Barcodes" application. Set `Minimum Barcode Score in Output BAM` and `Minimum Barcode Score of Output Datasets (XML)` both to 80, which is different from the default. See [Advanced Options screenshot example](https://www.dropbox.com/s/8temu7q1ufuwntx/Screen%20Shot%202021-02-18%20at%205.36.26%20AM.png?dl=0). As part of running the SMRTLink application, you will be asked to provide a barcode-to-sample assignment via the `Assign Bio Sample Names to Barcodes` field, so you do not need to run CoSA script `combine_demux_by_patient.py`. See [File Download screenshot example](https://www.dropbox.com/s/vh6px57w9hg4ejt/SL_Demux_FileDownload.png?dl=0). Note that there will be minor differences in the lima yield between bioconda version and Demux through SMRTLink.
+*If using SMRTLink:*  Run "Demultiplex Barcodes" application. Set `Minimum Barcode Score in Output BAM` and `Minimum Barcode Score of Output Datasets (XML)` both to 80, which is different from the default. See [Advanced Options screenshot example](https://www.dropbox.com/s/8temu7q1ufuwntx/Screen%20Shot%202021-02-18%20at%205.36.26%20AM.png?dl=0). As part of running the SMRTLink application, you will be asked to provide a barcode-to-sample assignment via the `Assign Bio Sample Names to Barcodes` field, so you do not need to run CoSA script `combine_demux_by_patient.py`. See [File Download screenshot example](https://www.dropbox.com/s/vh6px57w9hg4ejt/SL_Demux_FileDownload.png?dl=0). 
 
 After this step, everything should be analyzed on a per-patient sample basis.
 
@@ -145,7 +146,8 @@ lima -j 30 \
      --neighbors \
      --ccs \
      --min-score-lead 10 \
-     --min-score 80
+     --min-score 80 \
+     --window-size-multi 1.1 \
      <demux.bam or ccs.fofn, etc> \
      amplicon_primers.fasta \
      output.bam
@@ -293,7 +295,7 @@ optional arguments:
   -h, --help            show this help message and exit
   --input_depth INPUT_DEPTH
                         (optional) Input depth file, if not given, then
-                        <prefix>.bam.depth is expected.
+                        <prefix>.aligned.bam.depth is expected.
   --input_vcf INPUT_VCF
                         (optional) Input VCF file, if not given, then
                         <prefix>.VCF is expected.
@@ -311,7 +313,7 @@ optional arguments:
 If you run with the command `VCFCons.py NC_045512.fa sample`, it expect to see the following files:
 ```
 sample.vcf            # VCF output from one of the variant callers
-sample.bam.depth      # depth file of the input aligned to ref genome
+sample.aligned.bam.depth      # depth file of the input aligned to ref genome
 ```
 
 If your file names are a bit different for the depth and VCF file, use `--input_depth` and `--input_vcf` to specify it.
@@ -331,9 +333,49 @@ sample.vcfcons.fasta          # a single consensus sequence, useful for data sub
 sample.vcfcons.frag.fasta     # consensus sequence broken up by 'N' regions, useful for mapping
 ```
 
+<a name="diff"/>
+
+### Expected differences if using SMRTLink vs pbbioconda, and other tool versions
+
+Below documents observed differences and how they may affect the results:
+
+#### Using minimap2 vs pbmm2 to map reads to the genome
+
+If using pbmm2 for alignment, we recommend using the parameter set:
+
+```
+pbmm2 align --sort --preset HIFI NC_045512.2.fasta \
+      per_patient.primer_trimmed.fastq > sample.aligned.bam
+```
+
+The `--preset HIFI` uses a particular set of parameters different from minimap2 default:
+
+```
+CCS or HiFi : -k 19 -w 10 -u -o 5 -O 56 -e 4 -E 1 -A 2 -B 5 -z 400 -Z 50  -r 2000   -L 0.5 -g 5000
+```
+
+As such, using minimap2 vs pbmm2 can result in different variant calls (if using bcftools, DeepVariant, Freebayes, or anything that uses an aligned BAM to call variants). It can also result in difference of low covered bases being presented as "N"s instead of REF/ALT bases. 
+
+
+#### Tool versions to note
+
+The following tools can have different versions depending on when you last installed/updated them. As such, they can be expected to produce slightly different results.
+
+```
+pbmm2         // PacBio tool, for mapping reads to the genome
+lima          // PacBio tool, for demultiplexing barcodes and amplicon primers
+pbaa          // PacBio tool, for variant calling
+minimap2      // for mapping reads to the genome
+samtools      // for creating aligned BAM depth file to generate 'N', REF, or ALT bases on VCFCons consensus
+bcftools      // for variant calling
+DeepVariant   // for variant calling
+```
+
+
+
 <a name="lineage"/>
 
-### Assign lineages using Pangolin or Nextclade
+## Assign lineages using Pangolin or Nextclade
 
 You can use [nextclade](https://github.com/nextstrain/nextclade) and [pangolin](https://github.com/cov-lineages/pangolin) to assign lineages to the SARS-CoV2 genomic sequences.
  
